@@ -1,0 +1,9 @@
+{
+  "name": "hermes-divemakeup",
+  "slice": "1A",
+  "allow_monitor": true,
+  "allow_capture": false,
+  "allow_inject": false,
+  "require_xrdp_witness": true,
+  "reject_unattended_consent": true
+}

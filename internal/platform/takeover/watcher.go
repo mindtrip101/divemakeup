@@ -46,6 +46,9 @@ type Options struct {
 	ExpectedSourceTag uint64
 	OnHealthChange    func(healthy bool)
 	NowFn             func() time.Time
+	// LinuxXI2 selects the read-only Slice 1A XI2 helper. Nil keeps non-Linux factories unchanged
+	// and keeps the Linux factory fail-closed (no helper, no injection).
+	LinuxXI2 *LinuxXI2Config
 }
 
 // monitorStatus captures granular OS listener liveness reported by the native runner.
@@ -72,6 +75,8 @@ const (
 	rawMouseDrag
 	rawMouseClick
 	rawMouseWheel
+	rawKeyUp
+	rawButtonUp
 )
 
 type rawInputEvent struct {
@@ -149,8 +154,17 @@ var _ ports.TakeoverWatcher = (*Watcher)(nil)
 
 // New creates the host-platform takeover watcher (unhealthy until Start succeeds and all
 // native keyboard + pointer monitors verify healthy).
+// A Linux XI2 config tightens liveness to the Slice 1A budgets (100 ms heartbeat, 300 ms stale cutoff).
 func New(opts Options) *Watcher {
-	return newWithRunner(newNativeRunner(), opts)
+	if opts.LinuxXI2 != nil {
+		if opts.HeartbeatInterval <= 0 {
+			opts.HeartbeatInterval = 100 * time.Millisecond
+		}
+		if opts.HeartbeatTimeout <= 0 {
+			opts.HeartbeatTimeout = 300 * time.Millisecond
+		}
+	}
+	return newWithRunner(newNativeRunner(opts), opts)
 }
 
 func newWithRunner(runner nativeRunner, opts Options) *Watcher {

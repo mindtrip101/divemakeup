@@ -242,6 +242,11 @@ EXPECTED_CMDS=(
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf -- "$BUILD_DIR"' EXIT
 
+if grep -nE 'xcb/xtest\.h|XTestFake|libXtst|-lXtst' native/linux/dive-xi2/main.c >/dev/null; then
+  echo "FAIL [Gate1A-XTest]: dive-xi2 must not reference XTest injection" >&2
+  exit 1
+fi
+
 echo "=== Gates 1-4: Per-target dependency isolation (incl. Gate 2e proposer isolation), AST check + CGO_ENABLED=0 4-arch build ==="
 for target in "${TARGETS[@]}"; do
   GOOS="${target%/*}"
@@ -306,6 +311,9 @@ for target in "${TARGETS[@]}"; do
     fi
     # Gate 2e (Codex P1-6 & P2-6 & ADR-0004): Proposers & Launcher NEVER link broker/executor/input/takeover, internal/store, or modernc.org/sqlite directly.
     check_forbidden_deps "Gate2e-Proposer:${target}" '^(github\.com/web-casa/divemakeup/internal/(broker|input|executor|store|platform/takeover)|modernc\.org/sqlite)($|/)' ./cmd/dive-launcher ./internal/launcher/... ./cmd/dive-runtime ./cmd/dive-mcp ./internal/engine/classic/... ./internal/mcpserver/...
+    # Slice 1A: capture/tutor stay free of the monitor, session binder, and echo matcher.
+    check_forbidden_deps "Gate1A-Observe:${target}" 'github\.com/web-casa/divemakeup/internal/platform/(session|inputecho|xi2wire|takeover)|github\.com/jezek/xgb' ./internal/platform/observe/...
+    check_forbidden_deps "Gate1A-Dive:${target}" 'github\.com/web-casa/divemakeup/internal/platform/(session|inputecho|xi2wire)' ./cmd/dive
     # Verify cmd/dive never directly imports github.com/egoist/mygo (must route through Gate2d-checked internal/ui).
     if ! dive_imports="$("$GO_BIN" list -f '{{range .Imports}}{{.}}{{"\n"}}{{end}}' ./cmd/dive)"; then
       echo "FAIL [Gate2d:${target}]: go list imports for ./cmd/dive failed" >&2

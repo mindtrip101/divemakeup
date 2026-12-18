@@ -41,6 +41,16 @@ var forbiddenSymbols = map[string]struct{}{
 	"SetWindowsHookExA":            {},
 	"AXUIElementPerformAction":     {},
 	"AXUIElementSetAttributeValue": {},
+	// Slice 1A: observation code must not construct injection or grab requests.
+	"XTestFakeInput":                 {},
+	"XTestFakeButtonEvent":           {},
+	"XTestFakeKeyEvent":              {},
+	"XTestFakeMotionEvent":           {},
+	"XSendEvent":                     {},
+	"XGrabKeyboard":                  {},
+	"XGrabPointer":                   {},
+	"XIWarpPointer":                  {},
+	"org.a11y.atspi.Action.DoAction": {},
 }
 
 // Strict positive allowlist for dynamic native libraries/procs/symbols/selectors in read-only observe packages.

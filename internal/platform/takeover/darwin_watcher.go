@@ -251,7 +251,7 @@ type darwinRunner struct {
 	syms *darwinTapSyms
 }
 
-func newNativeRunner() nativeRunner {
+func newNativeRunner(Options) nativeRunner {
 	return &darwinRunner{syms: &globalDarwinTap}
 }
 

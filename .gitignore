@@ -1,6 +1,7 @@
 # Binaries & build artifacts
 /bin/
 /dist/
+native/linux/dive-xi2/dive-xi2
 *.exe
 *.app/
 *.dmg
