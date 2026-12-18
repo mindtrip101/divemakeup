@@ -20,6 +20,9 @@ var (
 
 	// ErrReleaseOnly indicates a supervisor release-only executor was asked to perform general Execute.
 	ErrReleaseOnly = errors.New("executor: release-only recovery executor forbids Execute")
+
+	// ErrExecutionDisabled keeps Hermes Slice 1A from dispatching XTest or any other injection.
+	ErrExecutionDisabled = errors.New("executor: input injection is compiled off (hermes slice 1A)")
 )
 
 // Options configures the broker-exclusive OS input executor.

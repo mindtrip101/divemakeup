@@ -310,3 +310,13 @@ func TestApprovalWindowClickExclusionDoesNotSelfDestructAndOutsideClickTriggersT
 		t.Fatalf("keyboard input during approval must trigger takeover, got fired=%v sig=%+v", fired, sig)
 	}
 }
+
+func TestKeyUpAndButtonUpAreHumanTakeover(t *testing.T) {
+	w := newWithRunner(&fakeRunner{}, Options{})
+	for _, kind := range []rawInputKind{rawKeyUp, rawButtonUp} {
+		sig, fired := w.processRawEvent(rawInputEvent{kind: kind, detail: "edge"})
+		if !fired || sig.Reason != domain.RevokeHumanTakeover {
+			t.Fatalf("kind %d must stop automation, fired=%v sig=%+v", kind, fired, sig)
+		}
+	}
+}

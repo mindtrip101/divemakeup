@@ -456,9 +456,15 @@ func main() {
 	excludePID := flag.Int("exclude-pid", 0, "Optional external GUI PID to exclude during -probe capture self-pollution verification")
 	probeFrames := flag.Int("probe-frames", 1, "Number of captures (1..10) to run within one warm Observer during -probe")
 	ledgerPath := flag.String("ledger-snapshot", "", "Optional path to persist InputLedger crash-recovery snapshot")
+	probeMonitor := flag.Bool("probe-monitor", false, "Probe the read-only Linux XI2 monitor (Slice 1A; injection stays off)")
+	companionProfile := flag.String("companion-profile", "", "Path to the local hermes-divemakeup companion profile")
+	xi2Helper := flag.String("xi2-helper", "", "Absolute path to the read-only dive-xi2 helper")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if *probeMonitor {
+		os.Exit(runMonitorProbe(logger, *companionProfile, *xi2Helper))
+	}
 	if *probe {
 		os.Exit(runHardwareProbe(logger, *excludePID, *probeFrames))
 	}

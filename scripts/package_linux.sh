@@ -106,6 +106,24 @@ for bin in "${ALL_CMDS[@]}"; do
   chmod 0755 "${STAGE_DIR}/${bin}"
 done
 
+# dive-xi2 is a sidecar C helper. Never ship a helper built for the wrong architecture.
+XI2_STATUS="omitted"
+HOST_UNAME="$(uname -m)"
+case "$HOST_UNAME" in
+  x86_64) HOST_GOARCH="amd64" ;;
+  aarch64|arm64) HOST_GOARCH="arm64" ;;
+  *) HOST_GOARCH="unknown" ;;
+esac
+if [[ "$ARCH" != "$HOST_GOARCH" ]]; then
+  echo "  -> skip dive-xi2: refusing to package a ${HOST_GOARCH} helper into a ${ARCH} bundle"
+  XI2_STATUS="omitted (cross build; build dive-xi2 on the target architecture)"
+else
+  echo "  -> building native/linux/dive-xi2 (read-only, no XTest)"
+  ./native/linux/dive-xi2/build.sh
+  install -m 0755 native/linux/dive-xi2/dive-xi2 "${STAGE_DIR}/dive-xi2"
+  XI2_STATUS="included, read-only, XTest not linked"
+fi
+
 cp packaging/assets/icon-1024.png "${STAGE_DIR}/divemakeup.png"
 cp packaging/linux/divemakeup.desktop.tmpl "${STAGE_DIR}/divemakeup.desktop"
 if [[ -f LICENSE ]]; then cp LICENSE "${STAGE_DIR}/LICENSE"; fi
@@ -145,9 +163,10 @@ Included & Verified on Linux:
 - Linux SO_PEERCRED + HMAC-SHA256 AF_UNIX IPC authentication
 
 Linux Preview Limitations (Fail-Closed):
-- Native Linux screen capture (PipeWire / X11) is not yet implemented and fails closed.
-- Native Linux physical input takeover monitoring and mouse/keyboard injection (XTest / Wayland Portal) are not yet implemented and fail closed.
-- Full native desktop observation & controlled execution are currently supported on macOS 14+ and Windows 10/11.
+- Native Linux screen capture (PipeWire / X11) is not in Slice 1A and fails closed.
+- dive-xi2 monitor helper: ${XI2_STATUS}.
+- Mouse/keyboard injection (XTest / Wayland Portal) is compiled off and fails closed.
+- Full native desktop observation and controlled execution are currently supported on macOS 14+ and Windows 10/11.
 
 Optional GUI Runtime Libraries:
 - GTK 4 (libgtk-4-1 / gtk4) and Vulkan loader (libvulkan1 / vulkan-loader) are required when launching the graphical UI.
@@ -167,6 +186,9 @@ mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
 for bin in dive dive-broker dive-approval dive-supervisor dive-runtime dive-mcp dive-launcher; do
   install -m 0755 "${SRC_DIR}/${bin}" "${APP_DIR}/${bin}"
 done
+if [[ -f "${SRC_DIR}/dive-xi2" ]]; then
+  install -m 0755 "${SRC_DIR}/dive-xi2" "${APP_DIR}/dive-xi2"
+fi
 if [[ -d "${SRC_DIR}/local-llm" ]]; then
   rm -rf "${APP_DIR}/local-llm"
   cp -R "${SRC_DIR}/local-llm" "${APP_DIR}/local-llm"

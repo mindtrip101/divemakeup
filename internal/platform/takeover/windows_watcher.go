@@ -196,7 +196,7 @@ type windowsRunner struct {
 	mu sync.Mutex
 }
 
-func newNativeRunner() nativeRunner {
+func newNativeRunner(Options) nativeRunner {
 	return &windowsRunner{}
 }
 
